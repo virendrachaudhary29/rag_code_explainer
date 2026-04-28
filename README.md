@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # CodeLens AI: RAG Code Explainer 🔍🤖
 
 Welcome to **CodeLens AI**, an advanced Retrieval-Augmented Generation (RAG) platform designed to help developers, students, and engineers instantly understand any codebase. 
@@ -142,3 +143,6 @@ Understanding Abstract Syntax Trees is crucial for static code analysis.
 
 ---
 *Built with ❤️*
+=======
+
+>>>>>>> f6ca7fcbc250520ec2e4a39fa3aaaef8048aca8d
