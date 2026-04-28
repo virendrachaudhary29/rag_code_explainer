@@ -46,7 +46,7 @@
         <!-- Login Form -->
         <div class="col-md-6 form-section border-end">
           <h4 class="mb-3">Login</h4>
-          <form method="post" action="{% url 'login' %}">
+          <form method="post" action="{% url 'authentication: login' %}">
             {% csrf_token %}
             <div class="mb-3">
               <label for="login-username" class="form-label">Username</label>

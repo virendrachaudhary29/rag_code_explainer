@@ -16,20 +16,12 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from django.urls import path
-from explainer_app.views import delete_file, upload_file, parse_chunks, question_answer, login_view, logout_view,register_view 
 from django.conf import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path("", upload_file, name="upload_file"),
-    path("chunks/", parse_chunks, name="parse_chunks"),
-    path('delete/<int:file_id>/', delete_file, name='delete_file'),
-    path('qa/', question_answer, name='question_answer'),
-    path('login/', login_view, name='login'),
-    path('logout/', logout_view, name='logout'),
-    path('register/', register_view, name='register'),
-
+    path('api/auth/', include('authentication.urls')),
+    path('api/explainer/', include('explainer_app.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

@@ -6,7 +6,6 @@ from sentence_transformers import SentenceTransformer
 model = SentenceTransformer("all-MiniLM-L6-v2")
 client = chromadb.PersistentClient(path="./chroma_db")
 
-# ✅ Always use get_or_create_collection to avoid errors
 collection = client.get_or_create_collection(name="code_chunks")
 
 def embed_text(text):
@@ -23,19 +22,31 @@ def store_code_chunks(chunks):
         )
 
 # ✅ Only return chunks relevant to BOTH the question and the filename
-def retrieve_relevant_chunks(question, filename, top_k=5):
+def retrieve_relevant_chunks(question, filename=None, top_k=5):
+    """Retrieve top-k relevant chunks for a question.
+
+    If `filename` is provided (truthy), filter results by the filename metadata.
+    If not provided, search across all files.
+    """
     embedding = embed_text(question)
 
-    results = collection.query(
+    query_kwargs = dict(
         query_embeddings=[embedding],
         n_results=top_k,
-        include=["documents", "metadatas"],
-        where={"filename": filename}  # ✅ filter by file
+        include=["documents", "metadatas"]
     )
 
-    chunks = [
-        doc for doc in results["documents"][0]
-    ]
+    # Only apply the metadata filter when filename is provided
+    if filename:
+        query_kwargs["where"] = {"filename": filename}
+    else:
+        print("please provide chunks.")
+    
+
+    results = collection.query(**query_kwargs)
+
+    chunks = [doc for doc in results["documents"][0]]
 
     return "\n\n".join(chunks)
+
 

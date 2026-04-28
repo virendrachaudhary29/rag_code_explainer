@@ -116,6 +116,7 @@
         <select name="filename" required>
           <option value="" disabled selected>Select a file</option>
           {% for file in files %}
+          
           <option value="{{ file.file.name }}">{{ file.file.name }}</option>
           {% endfor %}
         </select>
