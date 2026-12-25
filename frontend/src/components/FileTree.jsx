@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 
 /* Build a nested tree structure from a flat file list */
 function buildTree(items) {
-  const root = { children: {} };
+  const root = { children: Object.create(null) };
 
   for (const item of items) {
     const parts = item.path.split('/');
@@ -14,7 +14,7 @@ function buildTree(items) {
           name: part,
           path: parts.slice(0, i + 1).join('/'),
           type: i === parts.length - 1 ? item.type : 'dir',
-          children: {},
+          children: Object.create(null),
         };
       }
       current = current.children[part];
@@ -61,10 +61,12 @@ const TreeNode = ({ node, depth, selectedPath, onSelect }) => {
 
   return (
     <>
-      <div
+      <button type="button"
         className={`tree-item ${isDir ? 'dir' : ''} ${isActive ? 'active' : ''}`}
         style={{ paddingLeft: `${16 + depth * 16}px` }}
         onClick={handleClick}
+        aria-expanded={isDir ? expanded : undefined}
+        aria-current={isActive ? "true" : undefined}
         title={node.path}
       >
         <span className="tree-icon">
@@ -73,7 +75,7 @@ const TreeNode = ({ node, depth, selectedPath, onSelect }) => {
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {node.name}
         </span>
-      </div>
+      </button>
       {isDir && expanded && childEntries.map((child) => (
         <TreeNode
           key={child.path}
@@ -120,3 +122,4 @@ const FileTree = ({ tree, selectedPath, onSelectFile }) => {
 };
 
 export default FileTree;
+

@@ -1,4 +1,22 @@
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
+import python from 'react-syntax-highlighter/dist/esm/languages/prism/python';
+import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript';
+import jsx from 'react-syntax-highlighter/dist/esm/languages/prism/jsx';
+import typescript from 'react-syntax-highlighter/dist/esm/languages/prism/typescript';
+import tsx from 'react-syntax-highlighter/dist/esm/languages/prism/tsx';
+import java from 'react-syntax-highlighter/dist/esm/languages/prism/java';
+import json from 'react-syntax-highlighter/dist/esm/languages/prism/json';
+import markup from 'react-syntax-highlighter/dist/esm/languages/prism/markup';
+import css from 'react-syntax-highlighter/dist/esm/languages/prism/css';
+import markdown from 'react-syntax-highlighter/dist/esm/languages/prism/markdown';
+import sql from 'react-syntax-highlighter/dist/esm/languages/prism/sql';
+import bash from 'react-syntax-highlighter/dist/esm/languages/prism/bash';
+import yaml from 'react-syntax-highlighter/dist/esm/languages/prism/yaml';
+import cpp from 'react-syntax-highlighter/dist/esm/languages/prism/cpp';
+import c from 'react-syntax-highlighter/dist/esm/languages/prism/c';
+
+const languages={python,javascript,jsx,typescript,tsx,java,json,markup,css,markdown,sql,bash,yaml,cpp,c};
+Object.entries(languages).forEach(([name,grammar])=>SyntaxHighlighter.registerLanguage(name,grammar));
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 /* Map file extensions to language identifiers for syntax highlighting */
@@ -23,7 +41,7 @@ const customStyle = {
   ...oneDark,
   'pre[class*="language-"]': {
     ...oneDark['pre[class*="language-"]'],
-    background: '#05051a',
+    background: '#10151c',
     margin: 0,
     borderRadius: 0,
     fontSize: '.82rem',
@@ -66,7 +84,8 @@ const CodeViewer = ({ filename, content, loading }) => {
     );
   }
 
-  const language = getLanguage(filename);
+  const requested = getLanguage(filename);
+  const language = Object.hasOwn(languages, requested) ? requested : ['html','xml'].includes(requested) ? 'markup' : 'text';
 
   return (
     <div className="code-viewer-panel">
@@ -81,7 +100,7 @@ const CodeViewer = ({ filename, content, loading }) => {
           language={language}
           style={customStyle}
           showLineNumbers
-          lineNumberStyle={{ minWidth: '3em', color: 'rgba(255,255,255,.15)', paddingRight: '1em' }}
+          lineNumberStyle={{ minWidth: '3em', color: 'rgba(255,255,255,.38)', paddingRight: '1em' }}
           wrapLongLines
         >
           {content}
@@ -92,3 +111,4 @@ const CodeViewer = ({ filename, content, loading }) => {
 };
 
 export default CodeViewer;
+

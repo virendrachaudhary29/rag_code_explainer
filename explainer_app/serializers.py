@@ -5,14 +5,15 @@ from .models import CodeFile, Repository
 class CodeFileSerializer(serializers.ModelSerializer):
     class Meta:
         model = CodeFile
-        fields = '__all__'
+        fields = ('id','file','uploaded_at')
+        read_only_fields = ('id','uploaded_at')
 
 
 class RepositorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Repository
-        fields = '__all__'
+        fields = ('id','url','owner','name','branch','fetched_at','indexed')
 
 
 class GitHubImportSerializer(serializers.Serializer):
-    url = serializers.URLField()
+    url = serializers.URLField(max_length=500)
