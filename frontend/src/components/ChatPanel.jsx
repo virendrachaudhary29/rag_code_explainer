@@ -7,7 +7,7 @@ import {retrieveDemo,sampleQuestions} from '../demo';
 export default function ChatPanel({repoInfo,onSelectFile}){
   const [messages,setMessages]=useState([]),[input,setInput]=useState(''),[loading,setLoading]=useState(false);
   const bottom=useRef(null);
-  useEffect(()=>bottom.current?.scrollIntoView({block:'nearest'}),[messages,loading]);
+  useEffect(()=>{ bottom.current?.scrollIntoView({block:'nearest'}); },[messages,loading]);
   async function ask(q){
     q=q.trim();if(!q||loading||!repoInfo?.indexed)return;
     setMessages(prev=>[...prev,{role:'user',content:q}]);setInput('');setLoading(true);
