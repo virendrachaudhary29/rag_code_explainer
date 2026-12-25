@@ -1,94 +1,125 @@
 # CodeLens AI
 
-An AI-assisted codebase exploration tool that helps developers understand unfamiliar public GitHub repositories through retrieval-augmented generation (RAG).
+A codebase exploration workspace for understanding unfamiliar public repositories using a retrieval-augmented generation (RAG) pipeline.
 
-**Stack:** React · Django REST Framework · PostgreSQL · ChromaDB · Sentence Transformers · Gemini · Docker Compose
+**React · Django REST Framework · Gemini · AST chunking · ChromaDB (local) · PostgreSQL/SQLite (hosted option)**
 
-## What it does
+## Two modes
 
-- Imports source files from a public GitHub repository.
-- Splits code into searchable chunks using Python's abstract syntax tree (AST) and language-specific patterns.
-- Stores embeddings in ChromaDB and retrieves relevant chunks for a natural-language question.
-- Displays the repository's file tree, source code and generated explanations in a React workspace.
+- **Interactive sample:** the built-in TaskFlow example is usable without registration or credentials. It runs a lightweight local lexical retrieval walkthrough over bundled sample code, clearly labeled as demo retrieval; it does not generate AI answers.
+- **Live RAG:** authenticated users import public GitHub repositories, browse source, index a bounded set of files with semantic embeddings, and ask Gemini questions based on retrieved chunks. The answer includes the actual retrieved filenames and line ranges.
+
+Repository and upload access is scoped to the authenticated user. Public registration and file uploads are disabled by default in production. A public demo can be deployed without a backend or API key.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    U[Developer] --> F[React workspace]
-    F --> B[Django REST API]
-    B --> G[GitHub API]
-    B --> P[PostgreSQL metadata]
-    G --> C[Code parser and chunker]
-    C --> E[Sentence Transformers]
-    E --> V[ChromaDB]
-    F -->|Question| B
-    B -->|Retrieve relevant code| V
-    V -->|Context| B
+    U[React workspace] -->|Authenticated request| B[Django REST API]
+    B --> G[Public GitHub API]
+    G --> C[AST and bounded code chunks]
+    C --> E[Embedding provider]
+    E --> V[Scoped vector index]
+    U -->|Question + repository ID| B
+    B --> V
+    V -->|Retrieved sources| B
     B --> M[Gemini model]
-    M --> B
-    B --> F
+    B --> U
 ```
 
-### Engineering decisions
-
-- AST-aware chunking preserves functions and classes rather than splitting only at arbitrary character limits.
-- Local sentence-transformer embeddings make semantic retrieval independent of the answer-generation API.
-- Retrieval supplies a focused subset of source code to the language model instead of sending the entire repository.
-- Docker Compose defines the frontend, backend and relational database services for a repeatable development environment.
+Local development supports Sentence Transformers and ChromaDB. For lightweight hosting, the Gemini embedding provider and per-scope database-backed cosine search avoid downloading a large local model. The database implementation is intended for small portfolios, not large-scale vector search.
 
 ## Run locally
 
-### Prerequisites
-
-- Docker Desktop or Docker Engine with Compose
-- A Gemini API key and an available compatible model
-
-Clone this repository and create a local configuration file from the example:
+Python 3.12+, Node 22+ and optionally Docker Compose are recommended. Create a fresh configuration:
 
 ```bash
-git clone https://github.com/virendrachaudhary29/rag_code_explainer.git
-cd rag_code_explainer
 cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-For Windows PowerShell, use `Copy-Item .env.example .env`.
+Put the generated secret in your local `.env`. Set `GEMINI_API_KEY` to a fresh private API key to enable generated answers. Never commit your key.
 
-Fill in the local `.env` with your own API key and Django secret. Review the development database configuration before starting.
+### Backend
 
 ```bash
-docker compose up --build
+python -m venv .venv
+# Activate the virtual environment for your operating system.
+python -m pip install -r requirements-local.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
 ```
 
-Open [http://localhost:5173](http://localhost:5173). Initial indexing may take additional time while the embedding model downloads.
+### Frontend
 
-> This is a local development project. Model availability and provider SDKs can change, and the first run may require dependency or model configuration updates.
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-## Example workflow
+Visit http://localhost:5173. Try the sample immediately, or sign in to import a real public repository. Repository imports accept a root GitHub HTTPS URL, and supported files exclude hidden paths, generated directories, credential-like filenames and oversized files.
 
-1. Enter a public GitHub repository URL.
-2. Import the repository and wait for indexing.
-3. Explore its file tree and open a source file.
-4. Ask a question about the code, for example: "Where is authentication handled?"
-5. Verify the response against the source files.
+The existing local Chroma data used a different unscoped index; new indexes are isolated by authenticated user and repository. Re-import and re-index each repository after this migration.
 
-## Current status and limitations
+## Deploy safely
 
-- This is a personal engineering project, not a production-ready service.
-- RAG responses can be incomplete or inaccurate; verify them against the source.
-- Large repositories can take time to fetch and index and may encounter GitHub API limits.
-- Code retrieval quality depends on chunk boundaries, embedding relevance and the amount of context supplied.
+### Public frontend (Vercel)
 
-## Next improvements
+Use the repository's `frontend` root, Vite framework preset, `npm run build` and `dist` output. The supplied routing configuration allows direct access to `/workspace`. Without `VITE_API_BASE_URL`, the deployed frontend presents the standalone sample and clearly disables live import.
 
-- Add automated tests for parsers, retrieval, repository URL validation and authorization boundaries.
-- Add a small retrieval evaluation dataset with expected source-file matches.
-- Document API endpoints and error responses.
-- Add a short demo and screenshots.
-- Review deployment configuration, isolation of user data, and dependency security before any public hosting.
+### Optional full backend (Render or another Django host)
 
-## Configuration and data hygiene
+Create a private-environment Django web service with a persistent PostgreSQL database. For a small demo, use the lightweight requirements and remote embeddings instead of running the local transformer model on a memory-constrained host.
 
-Never commit API keys, secrets, database files, uploads, or vector indexes. Use your own local `.env` and synthetic sample data. The ignore file prevents new untracked artifacts from being inadvertently added; it does not remove already committed artifacts or history. Rotate any previously exposed credentials and review the repository's history before reuse.
+Build:
 
-For more information see [SECURITY.md](SECURITY.md).
+```bash
+pip install -r requirements.txt
+python manage.py collectstatic --noinput
+```
+
+Start:
+
+```bash
+python manage.py migrate --noinput && gunicorn rag_code_explainer.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --timeout 120
+```
+
+Configure environment variables in the hosting dashboard (never in Git):
+
+| Variable | Production value |
+| --- | --- |
+| DJANGO_DEBUG | false |
+| SECRET_KEY | fresh generated secret, at least 32 characters |
+| DJANGO_ALLOWED_HOSTS | exact backend host |
+| DATABASE_URL | private PostgreSQL connection URL |
+| CORS_ALLOWED_ORIGINS | exact deployed frontend origin |
+| TRUST_PROXY_SSL | true if the platform's trusted reverse proxy provides X-Forwarded-Proto |
+| GEMINI_API_KEY | fresh key configured only on backend |
+| GEMINI_MODEL | compatible model available to that key (default gemini-flash-latest) |
+| EMBEDDING_PROVIDER | gemini |
+| GEMINI_EMBEDDING_MODEL | compatible text embedding model (default gemini-embedding-001) |
+| VECTOR_BACKEND | database |
+| ALLOW_PUBLIC_REGISTRATION | false |
+| ALLOW_FILE_UPLOADS | false |
+
+Create a private admin or demo account with the hosting service shell or a secure admin setup. Do not publish the credential. Set frontend `VITE_API_BASE_URL=https://YOUR_BACKEND_HOST/api/` and redeploy. Verify the `/health/` route, login, public repository import, indexing and at least one sourced RAG answer using a real key before describing full RAG as live.
+
+The public sample avoids unlimited anonymous Gemini usage. Live API calls require authenticated access and apply per-user rate limits and file/chunk bounds. Further work is required for distributed rate limiting, large-scale ingestion, and external security review.
+
+## Tests
+
+```bash
+DJANGO_DEBUG=true python manage.py test explainer_app
+cd frontend
+npm run build
+```
+
+Backend tests cover parser line attribution, safe URL/path validation, scoped retrieval, anonymous and cross-user access, and source citations. AI provider calls are mocked in the tests: end-to-end Gemini generation requires a fresh valid key and hosting configuration.
+
+## Security
+
+Previously committed environment files and databases are not made safe by ignore rules alone. Rotate any exposed provider keys, review Git history and remove sensitive tracked artifacts after preserving only necessary local backups. The Docker ignore file excludes existing generated data and secrets from new images. Use only public or explicitly approved sample source, and never expose user uploads as publicly accessible media.
+
+[Security policy](SECURITY.md)

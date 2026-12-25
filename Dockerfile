@@ -1,30 +1,10 @@
-# Build stage
-FROM python:3.11-slim AS builder
-
+FROM python:3.12-slim
 WORKDIR /app
-
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
-
-COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip wheel --no-cache-dir --no-deps --wheel-dir /app/wheels -r requirements.txt
-
-# Final stage
-FROM python:3.11-slim
-
-WORKDIR /app
-
-COPY --from=builder /app/wheels /wheels
-COPY --from=builder /app/requirements.txt .
-
-RUN pip install --no-cache /wheels/*
-
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+COPY requirements.txt requirements-local.txt ./
+ARG REQUIREMENTS=requirements-local.txt
+RUN pip install --no-cache-dir -r "$REQUIREMENTS"
 COPY . .
-
-# Collect static files
-RUN python manage.py collectstatic --noinput 2>/dev/null || true
-
+RUN DJANGO_DEBUG=true python manage.py collectstatic --noinput
 EXPOSE 8000
-
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "120", "rag_code_explainer.wsgi:application"]
+CMD ["sh","-c","python manage.py migrate --noinput && gunicorn --bind 0.0.0.0:${PORT:-8000} --workers 1 --timeout 120 rag_code_explainer.wsgi:application"]

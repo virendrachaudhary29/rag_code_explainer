@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+!.env.example
+db.sqlite3
+media/
+chroma_db/
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+*.log
+error.txt
+.venv/
